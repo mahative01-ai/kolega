@@ -18,6 +18,7 @@ type Props = {
 
 export function AttachmentViewer({ url, label = "View File" }: Props) {
   const [open, setOpen] = useState(false);
+  const [imageFailed, setImageFailed] = useState(false);
 
   if (!url) {
     return <span className="text-xs text-zinc-400">-</span>;
@@ -52,8 +53,11 @@ export function AttachmentViewer({ url, label = "View File" }: Props) {
     }
   };
 
-  const isImage = url.startsWith("data:image/");
-  const isPdf = url.startsWith("data:application/pdf");
+  const isDataUrl = url.startsWith("data:");
+  // Link /api/attachments: jenis file belum diketahui, coba tampilkan sebagai gambar dulu,
+  // kalau gagal (mis. PDF) jatuh ke iframe. File baru diunduh saat dialog dibuka.
+  const isImage = isDataUrl ? url.startsWith("data:image/") : !imageFailed;
+  const isPdf = isDataUrl ? url.startsWith("data:application/pdf") : imageFailed;
 
   return (
     <>
@@ -84,6 +88,7 @@ export function AttachmentViewer({ url, label = "View File" }: Props) {
               <img
                 src={url}
                 alt="Attachment Preview"
+                onError={() => setImageFailed(true)}
                 className="max-h-[55vh] w-auto object-contain rounded shadow-sm"
               />
             ) : isPdf ? (

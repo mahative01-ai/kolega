@@ -224,6 +224,7 @@ async function getAdminDashboardData(userId: string, defaultStudioId: string | n
         status: "PENDING",
         user: userFilter,
       },
+      omit: { attachmentUrl: true },
       include: {
         user: {
           select: { name: true, email: true },
@@ -238,6 +239,7 @@ async function getAdminDashboardData(userId: string, defaultStudioId: string | n
           user: userFilter,
         },
       },
+      omit: { attachmentUrl: true },
       include: {
         requestedBy: {
           select: { name: true, email: true },

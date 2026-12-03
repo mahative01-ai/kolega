@@ -24,6 +24,7 @@ import { DashboardShell } from "@/components/dashboard-shell";
 import { ToastNotificationListener } from "@/components/toast-notification-listener";
 import { requireAnyRole } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { withAttachmentLinks } from "@/lib/attachments";
 import { createCorrectionAction, cancelCorrectionAction } from "./actions";
 import { getJakartaDateKey } from "@/lib/attendance-time";
 import { CorrectionFormClient } from "./correction-form-client";
@@ -195,7 +196,7 @@ export default async function MemberCorrectionsPage({
   }> = [];
 
   try {
-    const correctionRows = await prisma.attendanceCorrection.findMany({
+    const rawCorrectionRows = await prisma.attendanceCorrection.findMany({
       where: { requestedById: currentUser.id },
       orderBy: { createdAt: "desc" },
       select: {
@@ -204,13 +205,14 @@ export default async function MemberCorrectionsPage({
         previousStatus: true,
         newStatus: true,
         reason: true,
-        attachmentUrl: true,
         status: true,
         approvedBy: {
           select: { name: true },
         },
       },
     });
+    // Isi lampiran tidak ikut dikirim; client hanya menerima link ke /api/attachments.
+    const correctionRows = await withAttachmentLinks("correction", rawCorrectionRows);
     const correctionRecordIds = [...new Set(correctionRows.map((corr) => corr.attendanceRecordId))];
     const correctionRecords = correctionRecordIds.length
       ? await prisma.attendanceRecord.findMany({
