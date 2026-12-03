@@ -1,6 +1,7 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { requireAnyRole } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { withAttachmentLinks } from "@/lib/attachments";
 import { DashboardShell } from "@/components/dashboard-shell";
 import { ApprovalsTabsClient } from "./approvals-tabs-client";
 import { ToastNotificationListener } from "@/components/toast-notification-listener";
@@ -80,7 +81,7 @@ export default async function AdminApprovalsPage({
     },
   };
 
-  const [requests, corrections, historyRequests, historyCorrections] = await Promise.all([
+  const [rawRequests, rawCorrections, rawHistoryRequests, rawHistoryCorrections] = await Promise.all([
     prisma.request.findMany({
       where: scopedWhereRequests,
       orderBy: { createdAt: "desc" },
@@ -92,7 +93,6 @@ export default async function AdminApprovalsPage({
         startDate: true,
         endDate: true,
         reason: true,
-        attachmentUrl: true,
         reviewerId: true,
         reviewedAt: true,
         createdAt: true,
@@ -108,6 +108,7 @@ export default async function AdminApprovalsPage({
     prisma.attendanceCorrection.findMany({
       where: scopedWhereCorrections,
       orderBy: { createdAt: "desc" },
+      omit: { attachmentUrl: true },
       include: {
         requestedBy: {
           select: userSelectFields,
@@ -134,7 +135,6 @@ export default async function AdminApprovalsPage({
         startDate: true,
         endDate: true,
         reason: true,
-        attachmentUrl: true,
         reviewerId: true,
         reviewedAt: true,
         createdAt: true,
@@ -151,6 +151,7 @@ export default async function AdminApprovalsPage({
       where: scopedWhereHistoryCorrections,
       orderBy: { updatedAt: "desc" },
       take: 50,
+      omit: { attachmentUrl: true },
       include: {
         requestedBy: {
           select: userSelectFields,
@@ -165,6 +166,14 @@ export default async function AdminApprovalsPage({
         },
       },
     }),
+  ]);
+
+  // Isi lampiran tidak ikut dikirim; client hanya menerima link ke /api/attachments.
+  const [requests, corrections, historyRequests, historyCorrections] = await Promise.all([
+    withAttachmentLinks("request", rawRequests),
+    withAttachmentLinks("correction", rawCorrections),
+    withAttachmentLinks("request", rawHistoryRequests),
+    withAttachmentLinks("correction", rawHistoryCorrections),
   ]);
 
   const defaultTab = params.tab || "requests";

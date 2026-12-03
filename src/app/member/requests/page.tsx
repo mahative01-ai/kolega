@@ -25,6 +25,7 @@ import { ToastNotificationListener } from "@/components/toast-notification-liste
 import { AttachmentViewer } from "@/components/attachment-viewer";
 import { requireAnyRole } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { withAttachmentLinks } from "@/lib/attachments";
 import { cancelRequestAction } from "./actions";
 import { RequestFormClient } from "./request-form-client";
 import { getHelpRules } from "@/lib/default-help-rules";
@@ -110,7 +111,7 @@ export default async function MemberRequestsPage() {
 
   const leaveBalance = userWithBalance?.annualLeaveBalance ?? 12;
 
-  const requests = await prisma.request.findMany({
+  const rawRequests = await prisma.request.findMany({
     where: {
       userId: currentUser.id,
       type: { in: ["PERMISSION", "SICK", "DISPENSATION", "LEAVE", "WFH"] },
@@ -123,7 +124,6 @@ export default async function MemberRequestsPage() {
       startDate: true,
       endDate: true,
       reason: true,
-      attachmentUrl: true,
       createdAt: true,
       updatedAt: true,
       reviewer: {
@@ -131,6 +131,9 @@ export default async function MemberRequestsPage() {
       },
     },
   });
+
+  // Isi lampiran tidak ikut dikirim; client hanya menerima link ke /api/attachments.
+  const requests = await withAttachmentLinks("request", rawRequests);
 
   const activePlacement = await prisma.placement.findFirst({
     where: { userId: currentUser.id, status: "ACTIVE" },
